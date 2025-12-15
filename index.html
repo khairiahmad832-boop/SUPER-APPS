@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚡ PETIR V19 - INTEGRATED SYSTEM</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+:root {
+  --primary: #3b82f6; --primary-dark: #1d4ed8;
+  --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+  --dark: #020617; --dark-light: #0f172a; --border: #334155;
+  --text: #f8fafc; --text-secondary: #94a3b8;
+  --card-bg: rgba(15, 23, 42, 0.85);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, var(--dark) 0%, var(--dark-light) 100%); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+/* LOADING SCREEN */
+#loadingScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--dark); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 2000; transition: opacity 0.5s; }
+.loader { width: 60px; height: 60px; border: 4px solid var(--border); border-top-color: var(--warning); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px; box-shadow: 0 0 20px rgba(245,158,11,0.2); }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* HEADER */
+header { background: rgba(15, 23, 42, 0.95); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 100; }
+.logo { display: flex; align-items: center; gap: 0.75rem; font-weight: 800; font-size: 1.4rem; letter-spacing: 1px; color: var(--text); }
+.logo span { color: var(--warning); font-size: 1.8rem; }
+.status-badge { padding: 0.3rem 1rem; border-radius: 20px; font-size: 0.8rem; font-weight: 700; background: var(--border); transition: 0.3s; }
+
+/* DASHBOARD GRID */
+.dashboard { padding: 1.5rem; display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); max-width: 1600px; margin: 0 auto; }
+
+/* CARDS */
+.card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; backdrop-filter: blur(10px); transition: transform 0.3s, box-shadow 0.3s; position: relative; overflow: hidden; }
+.card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.3); border-color: var(--primary); }
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.card-title { font-size: 0.9rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; }
+
+/* TEMP DISPLAY */
+.temp-display { font-size: 4rem; font-weight: 800; margin: 0.5rem 0; font-family: 'Segoe UI', monospace; letter-spacing: -2px; line-height: 1; }
+.temp-ok { color: var(--success); text-shadow: 0 0 30px rgba(16, 185, 129, 0.3); }
+.temp-warning { color: var(--warning); text-shadow: 0 0 30px rgba(245, 158, 11, 0.3); }
+.temp-danger { color: var(--danger); text-shadow: 0 0 30px rgba(239, 68, 68, 0.3); }
+
+/* PROGRESS BARS */
+.progress-bar { height: 8px; background: rgba(255, 255, 255, 0.05); border-radius: 4px; overflow: hidden; margin: 1rem 0 0.5rem; }
+.progress-fill { height: 100%; background: var(--primary); border-radius: 4px; transition: width 0.8s ease-out; }
+
+/* BUTTONS */
+.btn { padding: 0.6rem 1.2rem; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+.btn-primary { background: var(--primary); color: white; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3); } 
+.btn-primary:hover { background: var(--primary-dark); transform: translateY(-2px); }
+.btn-secondary { background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--text); }
+.btn-secondary:hover { background: rgba(255,255,255,0.1); border-color: var(--text-secondary); }
+.btn-danger { background: rgba(239, 68, 68, 0.2); color: var(--danger); border: 1px solid var(--danger); }
+.btn-danger:hover { background: var(--danger); color: white; }
+
+/* MODAL */
+.modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(8px); animation: fadeIn 0.3s; }
+.modal.active { display: flex; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal-content { background: var(--dark-light); border-radius: 16px; width: 90%; max-width: 450px; border: 1px solid var(--border); box-shadow: 0 25px 50px rgba(0,0,0,0.5); overflow: hidden; }
+.modal-header { padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.2); }
+.modal-body { padding: 2rem; }
+.form-group { margin-bottom: 1.5rem; }
+.form-label { display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem; }
+.form-input { width: 100%; padding: 0.8rem; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 1rem; transition: 0.3s; }
+.form-input:focus { border-color: var(--primary); outline: none; background: rgba(0,0,0,0.5); }
+
+/* ALERT BANNER */
+#alertBanner { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--danger); color: white; padding: 1rem 2rem; border-radius: 50px; z-index: 1500; display: flex; align-items: center; gap: 15px; box-shadow: 0 10px 30px rgba(239, 68, 68, 0.5); font-weight: bold; transition: transform 0.3s; opacity: 0; pointer-events: none; }
+#alertBanner.show { transform: translateX(-50%) translateY(0); opacity: 1; pointer-events: all; }
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  header { flex-direction: column; gap: 1rem; padding: 1rem; }
+  .header-right { width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .dashboard { grid-template-columns: 1fr; padding: 1rem; }
+  .temp-display { font-size: 3rem; }
+  .logo { font-size: 1.2rem; }
+}
+</style>
+</head>
+
+<body>
+
+<audio id="alarmSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" preload="auto"></audio>
+
+<div id="loadingScreen">
+  <div class="loader"></div>
+  <p style="letter-spacing: 2px; font-weight: bold; color: var(--warning);">CONNECTING TO PETIR CLOUD...</p>
+</div>
+
+<header>
+  <div class="header-left">
+    <div class="logo">
+      <span>⚡</span> PETIR V19 INTEGRATED
+    </div>
+    <div id="systemStatus" class="status-badge">INITIALIZING</div>
+  </div>
+  <div class="header-right">
+    <div class="flex" style="display:flex; gap:10px; align-items:center;">
+      <span id="clock" style="font-family:monospace; color:var(--primary); font-size:1.1rem; font-weight:bold; margin-right:10px;">--:--:--</span>
+      <button onclick="openConfig()" class="btn btn-secondary btn-small"><i class="fas fa-sliders-h"></i> Config</button>
+      <button onclick="openReport()" class="btn btn-primary btn-small"><i class="fas fa-file-contract"></i> Laporan</button>
+      <button onclick="toggleSound()" id="btnSound" class="btn btn-secondary btn-small"><i class="fas fa-volume-mute"></i></button>
+    </div>
+  </div>
+</header>
+
+<div class="dashboard">
+  
+  <div class="card" style="grid-column: 1 / -1; border-color:rgba(245, 158, 11, 0.3); background: radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.1), rgba(15, 23, 42, 0.8));">
+    <div class="card-header">
+      <h3 class="card-title" style="color:var(--warning); font-size:1.1rem;"><i class="fas fa-fire"></i> MAIN FRYER (CCP - MID)</h3>
+      <div class="flex" style="gap:10px; align-items:center;">
+          <span id="trendIndicator" style="font-size:1.2rem; font-weight:bold; color:var(--text-secondary);">--</span>
+          <span class="status-badge" id="midStatusBadge" style="font-size:0.9rem;">WAITING DATA</span>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 20px;">
+        <div class="temp-display" id="tempMid" style="color:var(--warning);">--.-</div>
+        <div style="text-align:right; min-width: 150px;">
+            <div style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:5px;">TARGET OPERASIONAL</div>
+            <div id="targetDisplay" style="font-size:1.8rem; font-weight:bold; color:var(--text);">-- - -- °C</div>
+        </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">INPUT ZONE</h3>
+      <i class="fas fa-arrow-right-to-bracket" style="color:#3b82f6"></i>
+    </div>
+    <div class="temp-display" id="tempIn" style="font-size: 3rem; color:#3b82f6;">--.-</div>
+    <div class="progress-bar"><div id="progIn" class="progress-fill" style="width:0%; background:#3b82f6;"></div></div>
+    <div style="font-size:0.8rem; color:var(--text-secondary); display:flex; justify-content:space-between;">
+        <span>Pre-Heating</span>
+        <span id="inStatus">Normal</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">OUTPUT ZONE</h3>
+      <i class="fas fa-arrow-right-from-bracket" style="color:#ef4444"></i>
+    </div>
+    <div class="temp-display" id="tempOut" style="font-size: 3rem; color:#ef4444;">--.-</div>
+    <div class="progress-bar"><div id="progOut" class="progress-fill" style="width:0%; background:#ef4444;"></div></div>
+    <div style="font-size:0.8rem; color:var(--text-secondary); display:flex; justify-content:space-between;">
+        <span>Cooling Stage</span>
+        <span id="outStatus">Normal</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">AI QUALITY SCORE</h3>
+      <i class="fas fa-brain" style="color:var(--success)"></i>
+    </div>
+    <div class="temp-display" id="qScore" style="font-size: 3rem; color:var(--success);">--%</div>
+    <div class="progress-bar"><div id="qProgress" class="progress-fill" style="width: 0%; background:var(--success);"></div></div>
+    <p id="aiRecommendation" style="font-size:0.85rem; color:var(--text-secondary); margin-top:5px; font-style:italic;">Analisa sedang berjalan...</p>
+  </div>
+
+  <div class="card" style="grid-column: 1 / -1;">
+    <div class="card-header">
+      <h3 class="card-title">REAL-TIME THERMAL ANALYTICS</h3>
+      <div style="font-size:0.8rem; color:var(--text-secondary);">Last 50 Data Points</div>
+    </div>
+    <div style="height: 350px; position:relative; width:100%;">
+        <canvas id="mainChart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<div id="alertBanner">
+    <i class="fas fa-exclamation-triangle fa-2x"></i>
+    <div>
+        <div style="font-size:1.1rem; font-weight:800;">PERINGATAN SISTEM</div>
+        <div id="alertMsg" style="font-size:0.9rem; font-weight:normal;">Suhu kritis terdeteksi!</div>
+    </div>
+</div>
+
+<div id="configModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>⚙️ KONFIGURASI ALAT</h2>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Batas Atas (High Limit) °C</label>
+        <input type="number" id="inputHigh" class="form-input" placeholder="190">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Batas Bawah (Low Limit) °C</label>
+        <input type="number" id="inputLow" class="form-input" placeholder="185">
+      </div>
+      <div style="display:flex; gap:10px; margin-top:30px;">
+          <button onclick="saveConfig()" class="btn btn-primary" style="flex:1">SIMPAN & SYNC CLOUD</button>
+          <button onclick="closeModal('configModal')" class="btn btn-secondary">BATAL</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="reportModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>📄 DOWNLOAD LAPORAN</h2>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-secondary); margin-bottom:20px; font-size:0.9rem;">Pilih durasi laporan (Format Resmi Indofood ISO):</p>
+      <div style="display:grid; gap:12px;">
+          <button onclick="generateReport(5)" class="btn btn-secondary" style="justify-content:center;">LAPORAN 5 JAM</button>
+          <button onclick="generateReport(7)" class="btn btn-secondary" style="justify-content:center;">LAPORAN 7 JAM</button>
+          <button onclick="generateReport(10)" class="btn btn-primary" style="justify-content:center;">LAPORAN 10 JAM (SHIFT)</button>
+      </div>
+      <button onclick="closeModal('reportModal')" class="btn btn-danger" style="width:100%; margin-top:20px; justify-content:center;">TUTUP MENU</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================= CONFIGURATION (DO NOT CHANGE) =================
+const API_URL = "https://script.google.com/macros/s/AKfycbww8p0lReFHcGbS96z86iDUAMqJ8t1J_yi6XBfXAFQ3_mNRlFkYuPVm5c6MMiyy_ebxpw/exec"; 
+
+// GLOBAL STATE
+let globalConfig = { high: 190, low: 185 };
+let myChart;
+let lastMid = 0;
+let audioEnabled = false;
+let isFirstLoad = true;
+const alertSound = document.getElementById('alarmSound');
+
+// ================= INIT =================
+window.onload = function() {
+    initChart();
+    fetchData(); // First Pull
+    
+    // Polling Data (3s)
+    setInterval(fetchData, 3000);
+    
+    // Clock
+    setInterval(() => {
+        document.getElementById('clock').innerText = new Date().toLocaleTimeString('id-ID');
+    }, 1000);
+};
+
+// ================= CORE FUNCTIONS =================
+async function fetchData() {
+    try {
+        const res = await fetch(API_URL + "?limit=50&nocache=" + Date.now());
+        const json = await res.json();
+        
+        // 1. SYNC CONFIG
+        if(json.config) {
+            globalConfig = json.config;
+            document.getElementById('targetDisplay').innerText = `${globalConfig.low} - ${globalConfig.high} °C`;
+            
+            // Update Input jika tidak sedang diedit (fokus)
+            if(document.activeElement.id !== 'inputHigh') document.getElementById('inputHigh').value = globalConfig.high;
+            if(document.activeElement.id !== 'inputLow') document.getElementById('inputLow').value = globalConfig.low;
+        }
+
+        // 2. SYNC DATA
+        if(json.data && json.data.length > 0) {
+            if(isFirstLoad) {
+                document.getElementById('loadingScreen').style.opacity = '0';
+                setTimeout(()=> document.getElementById('loadingScreen').style.display='none', 500);
+                isFirstLoad = false;
+            }
+            
+            updateStatus(true);
+            const latest = json.data[json.data.length-1];
+            updateUI(latest, json.data);
+        }
+    } catch(e) {
+        console.error(e);
+        updateStatus(false);
+    }
+}
+
+function updateStatus(online) {
+    const el = document.getElementById('systemStatus');
+    if(online) {
+        el.innerText = "ONLINE";
+        el.style.background = "var(--success)";
+        el.style.color = "white";
+    } else {
+        el.innerText = "RECONNECTING";
+        el.style.background = "var(--danger)";
+        el.style.animation = "pulse 1s infinite";
+    }
+}
+
+function updateUI(latest, history) {
+    const mid = Number(latest.m);
+    const inn = Number(latest.i);
+    const out = Number(latest.o);
+
+    // Update Angka & Progress Bar
+    document.getElementById('tempMid').innerText = mid.toFixed(1);
+    document.getElementById('tempIn').innerText = inn.toFixed(1);
+    document.getElementById('tempOut').innerText = out.toFixed(1);
+
+    // Dynamic Progress
+    document.getElementById('progIn').style.width = Math.min((inn/200)*100, 100) + "%";
+    document.getElementById('progOut').style.width = Math.min((out/200)*100, 100) + "%";
+
+    // Trend
+    const trendEl = document.getElementById('trendIndicator');
+    if(mid > lastMid + 0.1) { trendEl.innerText = "↗️ NAIK"; trendEl.style.color = "var(--warning)"; }
+    else if(mid < lastMid - 0.1) { trendEl.innerText = "↘️ TURUN"; trendEl.style.color = "var(--primary)"; }
+    else { trendEl.innerText = "➡️ STABIL"; trendEl.style.color = "var(--text-secondary)"; }
+    lastMid = mid;
+
+    // ALARM LOGIC (V17 Logic)
+    const badge = document.getElementById('midStatusBadge');
+    const banner = document.getElementById('alertBanner');
+    const msg = document.getElementById('alertMsg');
+    
+    let status = "NORMAL";
+    let isAlarm = false;
+
+    if (mid > globalConfig.high) {
+        status = "OVERHEAT"; isAlarm = true;
+        badge.style.background = "var(--danger)";
+    } else if (mid < globalConfig.low) {
+        if (mid > 50) { 
+            status = "LOW TEMP"; isAlarm = true; // Mesin Jalan tapi drop
+            badge.style.background = "var(--warning)";
+        } else {
+            status = "STANDBY"; // Mesin Mati
+            badge.style.background = "#64748b";
+        }
+    } else {
+        badge.style.background = "var(--success)";
+    }
+    badge.innerText = status;
+
+    // Handle Sound & Banner
+    if (isAlarm) {
+        banner.classList.add('show');
+        msg.innerText = `Kondisi ${status} pada ${mid.toFixed(1)}°C. Periksa segera!`;
+        if(audioEnabled) alertSound.play().catch(e=>{});
+    } else {
+        banner.classList.remove('show');
+    }
+
+    // AI Quality Score
+    calculateQuality(history);
+
+    // Update Chart
+    const labels = history.map(d => new Date(d.t).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'}));
+    myChart.data.labels = labels;
+    myChart.data.datasets[0].data = history.map(d => d.m);
+    myChart.data.datasets[1].data = history.map(d => d.i);
+    myChart.data.datasets[2].data = history.map(d => d.o);
+    myChart.update('none'); 
+}
+
+function calculateQuality(history) {
+    let goodCount = 0;
+    history.forEach(d => {
+        if(d.m >= globalConfig.low && d.m <= globalConfig.high) goodCount++;
+    });
+    const score = (goodCount / history.length) * 100;
+    
+    document.getElementById('qScore').innerText = score.toFixed(0) + "%";
+    document.getElementById('qProgress').style.width = score + "%";
+    
+    // AI Text
+    const aiText = document.getElementById('aiRecommendation');
+    if(score > 90) { 
+        aiText.innerText = "✅ Sistem Optimal. Kualitas produk terjaga."; 
+        aiText.style.color = "var(--success)";
+        document.getElementById('qProgress').style.background = "var(--success)";
+        document.getElementById('qScore').style.color = "var(--success)";
+    } else if (score > 70) {
+        aiText.innerText = "⚠️ Fluktuasi suhu terdeteksi. Pantau burner.";
+        aiText.style.color = "var(--warning)";
+        document.getElementById('qProgress').style.background = "var(--warning)";
+        document.getElementById('qScore').style.color = "var(--warning)";
+    } else {
+        aiText.innerText = "🚨 Kualitas Kritis! Banyak data di luar standar.";
+        aiText.style.color = "var(--danger)";
+        document.getElementById('qProgress').style.background = "var(--danger)";
+        document.getElementById('qScore').style.color = "var(--danger)";
+    }
+}
+
+// ================= CHART SETUP =================
+function initChart() {
+    const ctx = document.getElementById('mainChart').getContext('2d');
+    
+    // Gradient MID
+    const gradMid = ctx.createLinearGradient(0, 0, 0, 400);
+    gradMid.addColorStop(0, 'rgba(245, 158, 11, 0.4)');
+    gradMid.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
+
+    myChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [
+                { label: 'MID (CCP)', borderColor: '#f59e0b', backgroundColor: gradMid, borderWidth: 3, fill: true, tension: 0.4, data: [] },
+                { label: 'IN', borderColor: '#3b82f6', borderWidth: 2, borderDash:[5,5], pointRadius:0, tension: 0.4, data: [] },
+                { label: 'OUT', borderColor: '#ef4444', borderWidth: 2, borderDash:[5,5], pointRadius:0, tension: 0.4, data: [] }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+                x: { grid: { display: false }, ticks: { color: '#94a3b8', maxTicksLimit: 8 } },
+                y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8' } }
+            },
+            plugins: { legend: { labels: { color: '#94a3b8', font: {family:'Inter'} } } },
+            animation: false
+        }
+    });
+}
+
+// ================= UI ACTIONS =================
+function openConfig() { document.getElementById('configModal').classList.add('active'); }
+function openReport() { document.getElementById('reportModal').classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+function toggleSound() {
+    audioEnabled = !audioEnabled;
+    const btn = document.getElementById('btnSound');
+    if(audioEnabled) {
+        btn.innerHTML = '<i class="fas fa-volume-up"></i>';
+        btn.style.background = "var(--success)";
+        btn.style.color = "white";
+        // Unlock Audio Context
+        alertSound.play().then(()=>{ alertSound.pause(); alertSound.currentTime=0; });
+    } else {
+        btn.innerHTML = '<i class="fas fa-volume-mute"></i>';
+        btn.style.background = "rgba(255,255,255,0.05)";
+        btn.style.color = "var(--text)";
+    }
+}
+
+async function saveConfig() {
+    const h = document.getElementById('inputHigh').value;
+    const l = document.getElementById('inputLow').value;
+    
+    // Validasi
+    if(!h || !l || Number(h) <= Number(l)) {
+        Swal.fire('Error', 'Nilai batas tidak valid!', 'error');
+        return;
+    }
+
+    Swal.fire({
+        title: 'Menyimpan...', 
+        text: 'Sinkronisasi ke Cloud & Alat...',
+        didOpen: () => Swal.showLoading(),
+        background: '#1e293b', color: '#fff'
+    });
+    
+    try {
+        await fetch(API_URL, { 
+            method: 'POST', 
+            body: JSON.stringify({action: "updateConfig", high: h, low: l}) 
+        });
+        Swal.fire({icon: 'success', title: 'Berhasil!', text: 'Konfigurasi tersimpan.', background: '#1e293b', color: '#fff'});
+        closeModal('configModal');
+    } catch(e) {
+        Swal.fire({icon: 'error', title: 'Gagal', text: 'Periksa internet anda.', background: '#1e293b', color: '#fff'});
+    }
+}
+
+// ================= PDF GENERATOR (RESMI V10) =================
+async function generateReport(hours) {
+    closeModal('reportModal');
+    Swal.fire({
+        title: 'Mengunduh Data...', 
+        text: `Membuat Laporan Produksi ${hours} Jam...`, 
+        didOpen: () => Swal.showLoading(),
+        background: '#1e293b', color: '#fff'
+    });
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p', 'mm', 'a4');
+
+    // 1. Fetch Deep Data (2000 baris)
+    const res = await fetch(API_URL + "?limit=2000");
+    const json = await res.json();
+    const data = json.data;
+
+    // 2. Filter Waktu
+    const now = new Date();
+    const cutoff = new Date(now.getTime() - (hours * 3600000));
+    const filtered = data.filter(d => new Date(d.t) >= cutoff);
+
+    if(filtered.length === 0) {
+        Swal.fire({icon:'warning', title:'Data Kosong', text:'Tidak ada data dalam rentang waktu tersebut.', background: '#1e293b', color: '#fff'});
+        return;
+    }
+
+    // 3. HEADER INDOFOOD
+    doc.setFontSize(14); doc.setFont("helvetica", "bold");
+    doc.text("PT INDOFOOD CBP SUKSES MAKMUR Tbk", 14, 15);
+    
+    doc.setFontSize(10); doc.setFont("helvetica", "normal");
+    doc.text("DIVISI NOODLE - PABRIK CIBITUNG", 14, 20);
+
+    doc.setFontSize(16); doc.setFont("helvetica", "bold");
+    doc.text("LAPORAN MONITORING SUHU FRYER", 105, 30, { align: "center" });
+    doc.setLineWidth(0.5); doc.line(14, 33, 196, 33);
+
+    // 4. INFO PRODUKSI
+    doc.setFontSize(9); doc.setFont("helvetica", "normal");
+    doc.text(`Tanggal : ${now.toLocaleDateString('id-ID')}`, 14, 40);
+    doc.text(`Line    : PETIR-01 (Line A)`, 14, 45);
+    
+    doc.text(`Produk  : Indomie Goreng`, 120, 40);
+    doc.text(`Standar : ${globalConfig.low} - ${globalConfig.high} °C`, 120, 45);
+
+    // 5. TABEL DATA
+    const tableBody = filtered.map(d => {
+        let status = "OK";
+        const m = Number(d.m);
+        if (m > globalConfig.high) status = "OVER";
+        else if (m < globalConfig.low) status = "LOW";
+
+        return [
+            new Date(d.t).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'}),
+            "", // RPM kosong
+            Number(d.i).toFixed(1),
+            Number(d.m).toFixed(1),
+            Number(d.o).toFixed(1),
+            "", "", "", // Kosong
+            status,
+            "" // Paraf
+        ];
+    });
+
+    doc.autoTable({
+        startY: 55,
+        head: [
+            [{ content: 'FRYER (Monitoring CCP)', colSpan: 5, styles: { halign: 'center' } }, { content: 'Lainnya', colSpan: 5, styles: { halign: 'center' } }],
+            ['Jam', 'RPM', 'In', 'Mid', 'Out', 'Lvl', 'Goreng', 'Cooling', 'Ket', 'Paraf']
+        ],
+        body: tableBody,
+        theme: 'grid',
+        styles: { fontSize: 8, halign: 'center', lineColor: [0, 0, 0], lineWidth: 0.1 },
+        headStyles: { fillColor: [255, 255, 255], textColor: [0, 0, 0], fontStyle: 'bold' },
+        didParseCell: function(data) {
+            if (data.column.index === 8 && data.cell.raw !== "OK") {
+                data.cell.styles.textColor = [255, 0, 0]; // Merah jika Reject
+                data.cell.styles.fontStyle = 'bold';
+            }
+        }
+    });
+
+    // 6. FOOTER TANDA TANGAN (FIXED)
+    let y = doc.lastAutoTable.finalY + 15;
+    if (y > 250) { doc.addPage(); y = 20; }
+
+    const cols = [30, 105, 180];
+    const roles = ["Operator Fryer", "Section Produksi", "Supervisor Produksi"];
+    const titles = ["Dibuat Oleh,", "Diperiksa Oleh,", "Disetujui Oleh,"];
+
+    for(let i=0; i<3; i++) {
+        doc.text(titles[i], cols[i], y, { align: "center" });
+        doc.text("(..........................)", cols[i], y + 20, { align: "center" });
+        doc.setFont("helvetica", "bold");
+        doc.text(roles[i], cols[i], y + 25, { align: "center" });
+        doc.setFont("helvetica", "normal");
+    }
+
+    // Nomor Dokumen
+    const pageCount = doc.internal.getNumberOfPages();
+    for(let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(7);
+        doc.text(`Hal ${i} dari ${pageCount} | Form QC-FRY-01`, 196, 290, { align: "right" });
+    }
+
+    doc.save(`Laporan_Resmi_${now.getTime()}.pdf`);
+    Swal.fire({icon:'success', title:'Selesai', text:'Laporan PDF Resmi Terunduh', background: '#1e293b', color: '#fff'});
+}
+</script>
+
+</body>
+</html>
